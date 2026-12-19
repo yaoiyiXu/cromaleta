@@ -1,5 +1,4 @@
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -8,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shell;
+using Studio.App.Platform;
 using Studio.Art;
 using Studio.Core;
 
@@ -27,16 +27,9 @@ internal sealed class QuickWindow : Window
     private Button applyButton = null!, undoButton = null!;
     private bool busy;
 
-    private bool En => vm.En;
-    private string L(string es, string en) => vm.Tr(es, en);
+    private UiLanguage Lang => vm.Language;
+    private string L(string es, string en, string? zh = null) => Lang.Tr(es, en, zh);
     private static Brush C(string key) => key.StartsWith('#') ? new SolidColorBrush(ColorsEx.Parse(key)) : (Brush)Application.Current.Resources[key];
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct POINT { public int X, Y; }
-    [DllImport("user32.dll")]
-    private static extern bool GetCursorPos(out POINT pt);
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
 
     public QuickWindow(Workspace workspace, string targetFolder, Action<string>? onOpenStudio = null, bool positionAtCursor = true)
     {
@@ -45,9 +38,9 @@ internal sealed class QuickWindow : Window
         openStudio = onOpenStudio;
         selected = vm.Current;
 
-        Title = "Cromaleta · Quick Paint";
+        Title = Lang.Text("Cromaleta · Quick Paint");
         Icon = App.Logo;
-        FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
+        FontFamily = UiFonts.Text;
         FontSize = 13;
         Width = 408;
         SizeToContent = SizeToContent.Height;
@@ -71,17 +64,7 @@ internal sealed class QuickWindow : Window
             CornerRadius = new CornerRadius(12)
         });
 
-        SourceInitialized += (_, _) =>
-        {
-            var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-            int dark = App.Dark ? 1 : 0;
-            if (handle != 0)
-            {
-                DwmSetWindowAttribute(handle, 20, ref dark, sizeof(int));
-                int round = 2;
-                DwmSetWindowAttribute(handle, 33, ref round, sizeof(int));
-            }
-        };
+        SourceInitialized += (_, _) => WindowFrame.Apply(this, App.Dark);
 
         PreviewKeyDown += (_, e) =>
         {
@@ -90,20 +73,7 @@ internal sealed class QuickWindow : Window
         };
 
         BuildPalette();
-        BuildUi();
-
-        if (positionAtCursor && GetCursorPos(out var pt))
-        {
-            Loaded += (_, _) =>
-            {
-                var dpi = VisualTreeHelper.GetDpi(this);
-                double cx = pt.X / dpi.DpiScaleX;
-                double cy = pt.Y / dpi.DpiScaleY;
-                var area = SystemParameters.WorkArea;
-                Left = Math.Clamp(cx - Width / 2, area.Left + 12, area.Right - Width - 12);
-                Top = Math.Clamp(cy - 44, area.Top + 12, area.Bottom - ActualHeight - 12);
-            };
-        }
+        BuildUi(positionAtCursor);
     }
 
     private void BuildPalette()
@@ -128,7 +98,7 @@ internal sealed class QuickWindow : Window
         if (palette.Count > 0) selected = palette[0];
     }
 
-    private void BuildUi()
+    private void BuildUi(bool positionAtCursor)
     {
         var planned = vm.Engine.Plan([folder], false).FirstOrDefault();
         validatedTarget = planned is { Error: null } ? planned : null;
@@ -148,7 +118,7 @@ internal sealed class QuickWindow : Window
         // Header (draggable)
         var closeBtn = IconButton("\uE8BB", L("Cerrar", "Close"), Close);
         var titleStack = new StackPanel();
-        titleStack.Children.Add(new TextBlock { Text = "Quick Paint", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = C("Accent") });
+        titleStack.Children.Add(new TextBlock { Text = Lang.Text("Quick Paint"), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = C("Accent") });
         titleStack.Children.Add(new TextBlock { Text = displayName, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = C("Text"), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = folder });
         var head = new DockPanel { Background = Brushes.Transparent };
         DockPanel.SetDock(closeBtn, Dock.Right);
@@ -161,10 +131,10 @@ internal sealed class QuickWindow : Window
         BitmapSource? beforeBmp = null;
         try { if (Directory.Exists(folder)) beforeBmp = ShellIcon.Read(folder); } catch { }
         afterPreview = new Image { Width = 64, Height = 64, Stretch = Stretch.Uniform, Source = Painter.Draw(selected, 160) };
-        styleLabel = new TextBlock { Text = selected.Title(En), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = C("Text"), TextTrimming = TextTrimming.CharacterEllipsis };
+        styleLabel = new TextBlock { Text = Lang.Title(selected), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = C("Text"), TextTrimming = TextTrimming.CharacterEllipsis };
         statusLabel = new TextBlock
         {
-            Text = planned?.Error ?? (planned?.HasIcon == true ? L("Tiene icono previo · reversible en Historial", "Existing icon · reversible in History") : L("Listo para aplicar", "Ready to apply")),
+            Text = Lang.Error(planned?.Error) ?? (planned?.HasIcon == true ? L("Tiene icono previo · reversible en Historial", "Existing icon · reversible in History") : L("Listo para aplicar", "Ready to apply")),
             FontSize = 11.5,
             Foreground = C(planned?.Error != null ? "Danger" : "Muted"),
             TextWrapping = TextWrapping.Wrap
@@ -174,7 +144,7 @@ internal sealed class QuickWindow : Window
         if (beforeBmp != null)
         {
             icons.Children.Add(new Image { Width = 44, Height = 44, Stretch = Stretch.Uniform, Source = beforeBmp, VerticalAlignment = VerticalAlignment.Center });
-            icons.Children.Add(new TextBlock { Text = "\uE72A", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 13, Foreground = C("Muted"), Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
+            icons.Children.Add(new TextBlock { Text = "\uE72A", FontFamily = UiFonts.Icons, FontSize = 13, Foreground = C("Muted"), Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
         }
         icons.Children.Add(afterPreview);
         DockPanel.SetDock(icons, Dock.Left);
@@ -194,7 +164,7 @@ internal sealed class QuickWindow : Window
             tileContent.Children.Add(new Image { Width = 52, Height = 52, Stretch = Stretch.Uniform, Source = Painter.Draw(d, 128) });
             tileContent.Children.Add(new TextBlock
             {
-                Text = d.Title(En),
+                Text = Lang.Title(d),
                 FontSize = 11,
                 Foreground = C("Text"),
                 TextAlignment = TextAlignment.Center,
@@ -210,9 +180,9 @@ internal sealed class QuickWindow : Window
                 BorderThickness = new Thickness(1.5),
                 Padding = new Thickness(4, 6, 4, 6),
                 Margin = new Thickness(3),
-                ToolTip = d.Title(En)
+                ToolTip = Lang.Title(d)
             };
-            AutomationProperties.SetName(btn, d.Title(En));
+            AutomationProperties.SetName(btn, Lang.Title(d));
             btn.Click += (_, _) => Select(d);
             tileButtons[d] = btn;
             grid.Children.Add(btn);
@@ -260,8 +230,7 @@ internal sealed class QuickWindow : Window
         footer.Children.Add(leftActions);
         body.Children.Add(footer);
 
-        root.Child = body;
-        Content = root;
+        WindowFrame.FitPopup(this, root, body, positionAtCursor, 44);
         Select(selected);
     }
 
@@ -269,7 +238,7 @@ internal sealed class QuickWindow : Window
     {
         var b = new Button
         {
-            Content = new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 14, Foreground = C("Muted"), TextAlignment = TextAlignment.Center },
+            Content = new TextBlock { Text = glyph, FontFamily = UiFonts.Icons, FontSize = 14, Foreground = C("Muted"), TextAlignment = TextAlignment.Center },
             Width = 30, Height = 30, Padding = new Thickness(4), ToolTip = tip
         };
         AutomationProperties.SetName(b, tip);
@@ -282,7 +251,7 @@ internal sealed class QuickWindow : Window
         selected = d;
         afterPreview.Source = Painter.Draw(d, 160);
         if (afterPreview.IsLoaded) Motion.Select(afterPreview);
-        styleLabel.Text = d.Title(En);
+        styleLabel.Text = Lang.Title(d);
         foreach (var (item, btn) in tileButtons)
         {
             bool on = item == d;
@@ -313,7 +282,7 @@ internal sealed class QuickWindow : Window
             var design = selected;
             var icon = Painter.Ico(design);
             var target = validatedTarget;
-            await Task.Run(() => vm.Engine.Apply(new Job(target.Folder, design.Title(En), icon, target.Revision, Symbol: design.Positions[0].Visible ? design.Symbol : "")));
+            await Task.Run(() => vm.Engine.Apply(new Job(target.Folder, Lang.Title(design), icon, target.Revision, Symbol: design.Positions[0].Visible ? design.Symbol : "")));
             validatedTarget = vm.Engine.Plan([folder], false).FirstOrDefault(t => t.Error == null);
             statusLabel.Foreground = C("Good");
             statusLabel.Text = L("Aplicado · guardado en Historial", "Applied · saved in History");
@@ -322,7 +291,7 @@ internal sealed class QuickWindow : Window
         {
             vm.Engine.History.Log(ex);
             statusLabel.Foreground = C("Danger");
-            statusLabel.Text = ex.Message;
+            statusLabel.Text = Lang.Text(ex.Message);
         }
         finally
         {
@@ -352,7 +321,7 @@ internal sealed class QuickWindow : Window
         {
             vm.Engine.History.Log(ex);
             statusLabel.Foreground = C("Danger");
-            statusLabel.Text = ex.Message;
+            statusLabel.Text = Lang.Text(ex.Message);
         }
         finally
         {

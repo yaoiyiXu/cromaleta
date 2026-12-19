@@ -26,7 +26,7 @@ internal partial class MainWindow
         }
         Navigate(1);
         var errors = list.Where(t => t.Error != null).ToArray();
-        if (errors.Length > 0) Alert($"{errors.Length} · {errors[0].Error}", true);
+        if (errors.Length > 0) Alert($"{errors.Length} · {Lang.Error(errors[0].Error)}", true);
     }
     readonly List<(Image Icon, TextBlock Name)> sharedRows = [];
     void FolderPage(StackPanel panel)
@@ -67,7 +67,7 @@ internal partial class MainWindow
                     BuildPage(); RefreshDestination();
                 }, pin ? "Accent" : "Muted");
                 var remove = Key("\uE711", L("Quitar de la lista", "Remove from list"), () => { vm.Folders.Remove(path); vm.Checked.Remove(path); vm.Assigned.Remove(path); Navigate(1); });
-                var caption = T(art.Title(En) + (pin ? L(" · Fijado", " · Pinned") : ""), 12, "Accent");
+                var caption = T(Lang.Title(art) + (pin ? L(" · Fijado", " · Pinned") : ""), 12, "Accent");
                 if (!pin) sharedRows.Add((icon, caption));
                 var name = Stack(T(Path.GetFileName(path), 14, "Text", true), Gap(T(path, 12, "Muted"), 0, 2), caption);
                 name.ToolTip = path;
@@ -121,7 +121,7 @@ internal partial class MainWindow
             End();
             BuildPage();
             BuildInspector();
-            if (found > 0) Alert(L($"{found} carátulas detectadas · pulsa Aplicar para revisar", $"{found} covers detected · click Apply to review"));
+            if (found > 0) Alert(L($"{found} carátulas detectadas · pulsa Aplicar para revisar", $"{found} covers detected · click Apply to review", $"找到 {found} 张封面 · 点击“应用”查看修改"));
             else Alert(L("No se encontraron imágenes ni ejecutables en las carpetas seleccionadas.", "No cover images or executables found in selected folders."), true);
         }
         catch (OperationCanceledException) { }
@@ -162,7 +162,7 @@ internal partial class MainWindow
                             style = Palette.Tint(style, palette[colorIndex++ % palette.Length]);
                         candidates.Add(new(t, style));
                     }
-                    catch (Exception ex) { candidates.Add(new(t with { Error = ex.Message }, null)); }
+                    catch (Exception ex) { candidates.Add(new(t with { Error = Lang.Text(ex.Message) }, null)); }
                 }
                 return candidates;
             }, token);
@@ -176,7 +176,7 @@ internal partial class MainWindow
         var accepted = plan.Where(p => p.Style != null).ToArray();
         var n = accepted.Length;
         var panel = Stack(Body(L($"{n} cambios · {plan.Count - n} omitidas. Se guardará una copia de los metadatos antes de escribir.",
-            $"{n} changes · {plan.Count - n} skipped. Metadata will be backed up before writing.")));
+            $"{n} changes · {plan.Count - n} skipped. Metadata will be backed up before writing.", $"将修改 {n} 个文件夹，跳过 {plan.Count - n} 个。写入前会备份原有的图标设置。")));
         var list = new ListBox { Background = C("Canvas"), Foreground = C("Text"), BorderThickness = new Thickness(0), Height = Math.Clamp(plan.Count * 55 + 4, 110, 330), Margin = M(0, 12), FontSize = 13 };
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
         VirtualizingPanel.SetIsVirtualizing(list, true);
@@ -184,19 +184,22 @@ internal partial class MainWindow
         list.ItemTemplate = (DataTemplate)FindResource("PlanTemplate");
         list.ItemContainerStyle = (Style)FindResource("BranchContainer");
         var samples = new Dictionary<Design, System.Windows.Media.Imaging.BitmapSource>();
-        list.ItemsSource = plan.Select(p => new PlanRow(p.Target, p.Style, En, samples)).ToArray();
+        list.ItemsSource = plan.Select(p => new PlanRow(p.Target, p.Style, Lang, samples)).ToArray();
         panel.Children.Add(list);
         if (accepted.Any(p => p.Target.HasIni)) panel.Children.Add(Body(L("[INI] Ya existe desktop.ini. [INI + ICO] Hay un icono personalizado. Se conservarán las demás opciones.", "[INI] A desktop.ini exists. [INI + ICO] A custom icon is present. Other settings will be preserved.")));
+        if (accepted.Any(p => p.Target.InGitRepository))
+            panel.Children.Add(Body(L("Git ignorará desktop.ini y cm-*.ico mediante .git/info/exclude. Estas reglas locales se conservan al deshacer.",
+                "Git will ignore desktop.ini and cm-*.ico via .git/info/exclude. These local rules remain after undo.")));
         if (n == 0) { Modal(L("Sin cambios", "No changes"), panel, null, null, 620); return; }
-        Modal(L("Revisar operación", "Review changes"), panel, () => { Dismiss(); Execute(accepted); }, L($"Aplicar a {n}", $"Apply to {n}"), 640);
+        Modal(L("Revisar operación", "Review changes"), panel, () => { Dismiss(); Execute(accepted); }, L($"Aplicar a {n}", $"Apply to {n}", $"应用到 {n} 个文件夹"), 640);
     }
-    sealed class PlanRow(Target target, Design? style, bool en,
+    sealed class PlanRow(Target target, Design? style, UiLanguage language,
         Dictionary<Design, System.Windows.Media.Imaging.BitmapSource> samples)
     {
         public string Name => Path.GetFileName(target.Folder);
         public string Folder => target.Folder;
-        public string Label => style == null ? target.Error ?? (en ? "Unmatched" : "Sin regla")
-            : style.Title(en) + " · " + style.Color;
+        public string Label => style == null ? language.Error(target.Error) ?? language.Tr("Sin regla", "Unmatched")
+            : language.Title(style) + " · " + style.Color;
         public string Marker => target.HasIcon ? "[INI + ICO]" : target.HasIni ? "[INI]" : "";
         public string Details => Folder + "\n" + Label;
         public System.Windows.Media.Imaging.BitmapSource? Preview
@@ -237,24 +240,24 @@ internal partial class MainWindow
                     rendered.Add(d, ico = Painter.Ico(d));
                     await Dispatcher.Yield(DispatcherPriority.Background);
                 }
-                jobs.Add(new Job(p.Target.Folder, d.Title(En), ico, p.Target.Revision, p.Target.ManagedId, d.Positions[0].Visible ? d.Symbol : ""));
+                jobs.Add(new Job(p.Target.Folder, Lang.Title(d), ico, p.Target.Revision, p.Target.ManagedId, d.Positions[0].Visible ? d.Symbol : ""));
             }
             bar.IsIndeterminate = false; bar.Maximum = jobs.Count;
             var results = await vm.Engine.ApplyAsync(jobs, new Progress<ProgressInfo>(p => bar.Value = p.Done), token);
             var errors = results.Where(r => r.Error != null).ToArray();
             int ok = results.Count - errors.Length;
             End(); Navigate(6);
-            var msg = L($"{ok} aplicadas · {errors.Length} errores · {jobs.Count - results.Count} sin procesar", $"{ok} applied · {errors.Length} errors · {jobs.Count - results.Count} unprocessed");
+            var msg = L($"{ok} aplicadas · {errors.Length} errores · {jobs.Count - results.Count} sin procesar", $"{ok} applied · {errors.Length} errors · {jobs.Count - results.Count} unprocessed", $"已应用 {ok} 项 · 失败 {errors.Length} 项 · 未处理 {jobs.Count - results.Count} 项");
             if (errors.Length == 0) Alert(msg);
-            else Modal(msg, Body(string.Join("\n\n", errors.Select(r => r.Folder + "\n" + r.Error))), null, null, 610);
+            else Modal(msg, Body(string.Join("\n\n", errors.Select(r => r.Folder + "\n" + Lang.Error(r.Error)))), null, null, 610);
         }
         finally { if (busy) End(); }
     }
     int historyLimit = 50, folderLimit = 50;
     void History(StackPanel panel)
     {
-        panel.Children.Add(Body(L("Deshaz primero el último cambio de cada carpeta. Si el contenido ha cambiado, la restauración se detendrá.",
-            "Undo the latest change per folder first. Restoration stops if the contents have changed.")));
+        panel.Children.Add(Body(L("Deshaz primero el último cambio de cada carpeta. Si el contenido ha cambiado, la restauración se detendrá; si la carpeta se movió, la fila aparece en gris para restaurarla a mano.",
+            "Undo the latest change per folder first. Restoration stops if the contents have changed; if the folder was moved, its row appears greyed out for manual restoration.")));
         var entries = vm.Engine.History.List();
         if (entries.Count == 0)
         {
@@ -262,24 +265,41 @@ internal partial class MainWindow
             panel.Children.Add(Body(L("Aquí podrás revertir tus cambios.", "You can undo your changes here."))); return;
         }
         var latest = entries.Where(x => x.State != Phase.Restored).DistinctBy(x => x.Folder, StringComparer.OrdinalIgnoreCase).ToArray();
+        var locationCache = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        bool Moved(Entry entry)
+        {
+            if (entry.State == Phase.Restored) return false;
+            var key = entry.Folder + "\u0000" + entry.Identity;
+            if (!locationCache.TryGetValue(key, out var moved))
+                locationCache[key] = moved = !vm.Engine.CanRestoreAtOriginalLocation(entry);
+            return moved;
+        }
         if (latest.FirstOrDefault() is { } last)
         {
             var batch = latest.Where(x => x.Batch == last.Batch).ToArray();
-            if (batch.Length > 1) panel.Children.Add(Gap(ActionButton(L($"Revertir último lote ({batch.Length})", $"Undo last batch ({batch.Length})"), "\uE7A7", () => Restore(batch)), 0, 14));
+            if (batch.Length > 1) panel.Children.Add(Gap(ActionButton(L($"Revertir último lote ({batch.Length})", $"Undo last batch ({batch.Length})", $"撤销上一批修改（{batch.Length} 项）"), "\uE7A7", () => Restore(batch)), 0, 14));
         }
         foreach (var entry in entries.Take(historyLimit))
         {
+            var moved = Moved(entry);
             var text = entry.State switch
             {
                 Phase.Applied => L("Aplicado", "Applied"),
                 Phase.Restored => L("Restaurado", "Restored"),
                 _ => L("Interrumpido", "Interrupted")
             };
-            var row = Stack(T(Path.GetFileName(entry.Folder) + "   ·   " + entry.Style, 14, "Text", true),
-                Gap(T(entry.Folder, 12, "Muted"), 0, 3), Gap(T($"{entry.Time.LocalDateTime:g}   ·   {text}", 12, entry.State == Phase.Applied ? "Good" : "Muted"), 0, 5));
-            row.ToolTip = entry.Folder;
+            var status = moved ? L("Carpeta movida · restaurar a mano", "Folder moved · restore manually") : text;
+            var row = Stack(T(Path.GetFileName(entry.Folder) + "   ·   " + entry.Style, 14, moved ? "Quiet" : "Text", !moved),
+                Gap(T(entry.Folder, 12, moved ? "Quiet" : "Muted"), 0, 3),
+                Gap(T($"{entry.Time.LocalDateTime:g}   ·   {status}", 12, moved ? "Quiet" : entry.State == Phase.Applied ? "Good" : "Muted"), 0, 5));
+            row.ToolTip = moved
+                ? entry.Folder + "\n" + L("La carpeta original ya no está en esa ruta o el volumen no coincide. Cromaleta no tocará otra carpeta en su lugar.",
+                    "The original folder is no longer at that path or the volume does not match. Cromaleta will not touch a different folder in its place.")
+                : entry.Folder;
             FrameworkElement el = row;
-            if (latest.Contains(entry))
+            if (moved)
+                el.Opacity = 0.78;
+            else if (latest.Contains(entry))
                 el = Split(row, Key("\uE7A7", L("Restaurar", "Restore"), () => Restore([entry]), "Accent"));
             panel.Children.Add(Gap(Box(el), 0, 10));
         }
@@ -300,13 +320,13 @@ internal partial class MainWindow
                 {
                     if (token.IsCancellationRequested) break;
                     try { await Task.Run(() => vm.Engine.Undo(e.Id)); ok++; }
-                    catch (Exception ex) { vm.Engine.History.Log(ex); errors.Add(e.Folder + "\n" + ex.Message); }
+                    catch (Exception ex) { vm.Engine.History.Log(ex); errors.Add(e.Folder + "\n" + Lang.Text(ex.Message)); }
                     bar.Value++;
                 }
             }
             finally { End(); BuildPage(); }
             if (errors.Count > 0) Modal(L("Revisar conflictos", "Review conflicts"), Body(string.Join("\n", errors)));
-            else Alert(L($"{ok} restauradas", $"{ok} restored"));
+            else Alert(L($"{ok} restauradas", $"{ok} restored", $"已恢复 {ok} 个文件夹"));
         }, L("Restaurar", "Restore"));
     }
 }

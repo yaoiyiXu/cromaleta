@@ -20,10 +20,11 @@ internal partial class MainWindow
     int stageSizeIdx;
     static readonly int[] StageSizes = [256, 48, 32, 16];
     Button? inspectorUndo, inspectorRedo;
-    (int, bool, bool, Fill, Finish)? inspectorKey;
+    (int, UiLanguage, bool, Fill)? inspectorKey;
     Design? displayed;
     TextBlock? designTitle, designCollection;
-    Border? colorFields, quickSymbols;
+    Border? colorFields, quickSymbols, finishOptions;
+    TextBlock? editGlyph;
     static (int Theme, DrawingBrush Brush)? patternCache;
     static DrawingBrush Pattern()
     {
@@ -35,8 +36,8 @@ internal partial class MainWindow
         return brush;
     }
     Action? refreshDestination;
-    (int, bool, bool, Fill, Finish) InspectorSignature()
-        => (App.CurrentTheme, En, ActualHeight is > 0 and < 760, D.Fill, D.Finish);
+    (int, UiLanguage, bool, Fill) InspectorSignature()
+        => (App.CurrentTheme, Lang, ActualHeight is > 0 and < 760, D.Fill);
 
     void RefreshDestination()
     {
@@ -50,10 +51,15 @@ internal partial class MainWindow
         if (inspectorArt != null && displayed != null && inspectorKey == InspectorSignature())
         {
             // Reuse the controls and keep the scroll position while browsing the gallery.
-            if (displayed.Title(En) != D.Title(En)) designTitle!.Text = D.Title(En);
-            if (displayed.Collection != D.Collection) designCollection!.Text = D.Collection;
+            if (Lang.Title(displayed) != Lang.Title(D)) designTitle!.Text = Lang.Title(D);
+            if (displayed.Collection != D.Collection) designCollection!.Text = Lang.Category(D.Collection);
             if (displayed.Color != D.Color || displayed.End != D.End) colorFields!.Child = ColorBoxes();
             if (displayed.Symbol != D.Symbol) quickSymbols!.Child = QuickSymbols();
+            if (displayed.Finish != D.Finish)
+            {
+                finishOptions!.Child = FinishTabs();
+                editGlyph!.Foreground = C("ChromaAccent");
+            }
             displayed = D;
             inspectorArt.Source = preview;
             inspectorUndo!.IsEnabled = vm.CanUndo;
@@ -120,7 +126,8 @@ internal partial class MainWindow
         field.Children.Add(Gap(szBtn, 8, 0, 0, 8));
         section.Children.Add(Box(field, "Canvas", 0, true, 14));
         var edit = Key("\uE70F", Pages[3], () => Navigate(3), "ChromaAccent");
-        var name = Stack(designTitle = T(D.Title(En), 17, "Text", true), Gap(designCollection = T(D.Collection, 12, "Muted"), 0, 2));
+        editGlyph = (TextBlock)edit.Content;
+        var name = Stack(designTitle = T(Lang.Title(D), 17, "Text", true), Gap(designCollection = T(Lang.Category(D.Collection), 12, "Muted"), 0, 2));
         section.Children.Add(Gap(Split(name, edit), 0, 13));
         section.Children.Add(RuleLine());
         section.Children.Add(Split(T(L("Relleno", "Fill"), 13.5, "Text", true), FillChoice()));
@@ -131,8 +138,7 @@ internal partial class MainWindow
         paletteLink.BorderBrush = C("Line");
         section.Children.Add(Gap(paletteLink, 0, 8));
         section.Children.Add(Heading(L("Acabado", "Finish")));
-        section.Children.Add(Box(Tabs(En ? ["Satin", "Matte", "Glass", "Metal"] : ["Satén", "Mate", "Cristal", "Metal"], (int)D.Finish,
-            i => Edit(D with { Finish = (Finish)i })), "Field", 3, true, 9));
+        section.Children.Add(finishOptions = Box(FinishTabs(), "Field", 3, true, 9));
         section.Children.Add(Heading(L("Símbolo", "Symbol")));
         section.Children.Add(quickSymbols = new Border { Child = QuickSymbols() });
         var open = ActionButton(L("Editar capas y efectos", "Edit layers and effects"), "\uE8FD", () => { editorTab = 2; Navigate(3); });
@@ -152,7 +158,7 @@ internal partial class MainWindow
         {
             int n = vm.Checked.Count;
             string? single = n == 1 ? vm.Checked.First() : null;
-            destination.Text = n == 0 ? L("Elegir carpetas", "Choose folders") : single != null ? Path.GetFileName(single) : L($"{n} carpetas", $"{n} folders");
+            destination.Text = n == 0 ? L("Elegir carpetas", "Choose folders") : single != null ? Path.GetFileName(single) : L($"{n} carpetas", $"{n} folders", $"{n} 个文件夹");
             string label = single ?? destination.Text;
             destButton.ToolTip = label;
             AutomationProperties.SetName(destButton, label);
@@ -177,6 +183,9 @@ internal partial class MainWindow
         inspector.Child = panel;
     }
 
+    UniformGrid FinishTabs() => Tabs(Lang.Labels(["Satén", "Mate", "Cristal", "Metal"], ["Satin", "Matte", "Glass", "Metal"]),
+        (int)D.Finish, i => Edit(D with { Finish = (Finish)i }));
+
     UniformGrid QuickSymbols()
     {
         var symbols = new UniformGrid { Rows = 1 };
@@ -194,7 +203,7 @@ internal partial class MainWindow
                 Height = 17,
                 Width = 17
             };
-            var b = B(path, () => SetSymbol(symbol), L("Símbolo · ", "Symbol · ") + Catalog.Title(symbol, En), D.Symbol == symbol ? "Tint" : "Field");
+            var b = B(path, () => SetSymbol(symbol), L("Símbolo · ", "Symbol · ") + Lang.Symbol(symbol), D.Symbol == symbol ? "Tint" : "Field");
             b.Margin = new Thickness(2); symbols.Children.Add(b);
         }
         symbols.Children.Add(Gap(Key("\uE712", L("Más símbolos", "More symbols"), () => Symbols(false)), 3));
@@ -213,7 +222,7 @@ internal partial class MainWindow
     }
     Button FillChoice()
     {
-        string[] opts = En ? ["Solid", "Linear", "Radial"] : ["Sólido", "Lineal", "Radial"];
+        string[] opts = Lang.Labels(["Sólido", "Lineal", "Radial"], ["Solid", "Linear", "Radial"]);
         var b = Choice(opts[(int)D.Fill], opts, i => Edit(D with { Fill = (Fill)i }), (int)D.Fill); b.Width = 115; return b;
     }
     UniformGrid ColorBoxes()
@@ -274,7 +283,7 @@ internal partial class MainWindow
     {
         var panel = Stack();
         var active = Selected.Length > 0 ? vm.Assigned.GetValueOrDefault(Selected[0], D) : D;
-        var folderLabel = Selected.Length > 0 ? Path.GetFileName(Selected[0]) : active.Title(En);
+        var folderLabel = Selected.Length > 0 ? Path.GetFileName(Selected[0]) : Lang.Title(active);
 
         if (Selected.Length > 0)
         {
@@ -294,7 +303,7 @@ internal partial class MainWindow
         var bmp16 = Painter.Draw(active, 16);
         void RenderExplorerSim()
         {
-            toggleHost.Child = Tabs(En ? ["Explorer Dark", "Explorer Light"] : ["Explorador oscuro", "Explorador claro"], darkSim ? 0 : 1, i => { darkSim = i == 0; RenderExplorerSim(); });
+            toggleHost.Child = Tabs(Lang.Labels(["Explorador oscuro", "Explorador claro"], ["Explorer Dark", "Explorer Light"]), darkSim ? 0 : 1, i => { darkSim = i == 0; RenderExplorerSim(); });
             var bg = new SolidColorBrush(ColorsEx.Parse(darkSim ? "#191919" : "#FFFFFF"));
             var headerBg = new SolidColorBrush(ColorsEx.Parse(darkSim ? "#202020" : "#F3F3F3"));
             var hoverBg = new SolidColorBrush(ColorsEx.Parse(darkSim ? "#2B2B2B" : "#E8F3FF"));

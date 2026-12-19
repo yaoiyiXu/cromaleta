@@ -18,11 +18,25 @@ try {
     New-Item $assets -ItemType Directory -Force | Out-Null
 
     foreach ($project in 'Studio.App', 'Studio.Cli') {
-        dotnet publish "src/$project" -c Release -r win-x64 --self-contained true "-p:SatelliteResourceLanguages=es" "-p:DebugType=none" "-p:DebugSymbols=false" -o $payload
+        dotnet publish "src/$project" -c Release -r win-x64 --self-contained true "-p:DebugType=none" "-p:DebugSymbols=false" -o $payload
         if ($LASTEXITCODE) { throw "publish $project" }
     }
 
+    foreach ($language in 'es', 'zh-Hans') {
+        if (!(Test-Path "$payload/$language/PresentationFramework.resources.dll")) { throw "Missing WPF resources for $language" }
+    }
     Copy-Item LICENSE, THIRD_PARTY.md $payload
+    $cache = (dotnet nuget locals global-packages --list).Split(': ',2)[1]
+    $runtime = (Get-Content "$payload/Cromaleta.runtimeconfig.json" -Raw | ConvertFrom-Json).runtimeOptions.includedFrameworks
+    New-Item "$payload/licenses" -ItemType Directory | Out-Null
+    foreach ($fx in $runtime) {
+        $base = Join-Path $cache ($fx.name.ToLowerInvariant()+'.runtime.win-x64\'+$fx.version)
+        foreach ($notice in Get-ChildItem $base -File | Where-Object Name -Match '^(license|third-party-notices)(\.txt)?$') {
+            Copy-Item $notice.FullName "$payload/licenses/$($fx.name)-$($notice.Name)"
+        }
+    }
+    if ((Get-ChildItem "$payload/licenses").Count -lt 3) { throw 'Missing runtime licenses' }
+
 
     # Generate official Microsoft Store visual assets from docs/images/logo.png
     Add-Type -AssemblyName System.Drawing
@@ -70,8 +84,9 @@ try {
         Write-Output "SHA-256: $hash"
     } else {
         Write-Output "MSIX payload staged cleanly at: $payload"
-        Write-Output "Install Windows 11 SDK (makeappx.exe) or run on GitHub Actions windows-2025 to pack $msixOut"
+        Write-Output "Install the Windows 10/11 SDK (makeappx.exe) or run on GitHub Actions windows-2025 to pack $msixOut"
     }
 } finally {
+    dotnet restore --force-evaluate | Out-Null
     Pop-Location
 }

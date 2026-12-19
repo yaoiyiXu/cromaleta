@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.1.0 · 2026-12-18
+
+- Added Simplified Chinese and multilingual design and symbol search, contributed by [@yaoiyiXu](https://github.com/sleepyyhctrr/cromaleta/pull/5) and adapted to the 1.0 catalog. Existing language preferences and custom names are preserved.
+- Added a **Community packs** button to Library and Presets. It opens the [gallery](https://sleepyyhctrr.github.io/cromaleta/packs/) in your browser on request.
+- Fixed favorites, presets and rule order appearing to change after a failed save, including conflicts between two app instances.
+- If both the browser and clipboard are unavailable, external links are shown for manual copying.
+
+## 1.0.0 · 2026-12-18
+
+Cromaleta’s first stable release brings a new tactile library to Windows File Explorer. The previous public version was 0.4.0.
+
+### Design and workflow
+
+- Choose from **70 distinct library designs**. Each has a different silhouette. Finance uses a cash envelope, Invoices a stamped folder and Savings a piggy bank.
+- The editor has **85 shapes**. The 37 new objects include a paint palette, a confetti popper, a camera lens and a snow globe. Together with 30 classic tactile models, 8 handcrafted models and 10 base shapes, they work with 13 materials and 355 searchable symbols. Saved designs can still use the 30 retired symbols.
+- Browse the [pack gallery](https://sleepyyhctrr.github.io/cromaleta/packs/) in English or [Spanish](https://sleepyyhctrr.github.io/cromaleta/packs/es/).
+- Filtering reflows matching tiles without gaps. Thumbnails load as they become visible. The studio creates dropdown rows on demand, reuses brushes and limits repeated file scans. In a paired Windows 11 benchmark, eight searches with UI updates took 8.71 ms versus 53.11 ms previously. See [measurements and limitations](docs/PERFORMANCE.md).
+
+### Reliability and distribution
+
+- File Explorer refreshes the icon immediately after apply and undo. History disables automatic restoration when a folder moves or another folder takes its place. Returning the original folder to its original path allows another attempt.
+- Cromaleta can append `desktop.ini` and `cm-*.ico` to the local Git exclude file. It preserves existing rules, skips unsafe metadata and leaves the shared ignore file untouched. These local patterns remain after undo.
+- Settings now includes help, feedback and Store-specific guidance. The issue draft contains the app version, distribution channel and Windows build. You can review it before posting.
+- The installer and portable ZIP are self-contained and unsigned. The [Microsoft Store](https://apps.microsoft.com/detail/9P7XBX272WJV) edition uses Store updates and has a separate certification cycle. Use **My folders** or **Ctrl+N** for new styled folders in that edition.
+- Windows 10 x64 build 17763 and later are targeted alongside Windows 11 x64. Windows 10 title bars, icons and Explorer instructions were tested using build policies on Windows 11. Native Windows 10 verification is pending.
+
+### Verification
+
+All 142 automated tests passed on Windows 11 x64. We checked the Spanish and English WPF interface, isolated setup and removal, a tampered download, update and rollback, and the unsigned MSIX manifest. See [QA](docs/QA.md).
+
 ## 0.4.0 · 2026-12-14
 
 - **Studio UI redesign with own identity:** refined zero-clutter borderless gallery canvas, official 3D Cromaleta logo preserved, unified centered command trigger (`Ctrl+K`, removing duplicate sidebar search), micro-lift tile hover animations, and live Explorer backdrop (`Auto / Dark / Light`) + scale (`256 / 48 / 32 / 16 px`) toggles directly inside the Inspector preview stage.

@@ -1,16 +1,15 @@
-# Hoja de ruta · Cromaleta
+# Mantenimiento de Cromaleta
 
-Cromaleta es un proyecto open source hecho con mimo para Windows 11: 100 % local, sin telemetría y con recuperación segura. Esta lista no tiene fechas rígidas y evoluciona con vuestro feedback.
+Con la versión 1.1.0, la prioridad pasa a ser la estabilidad. Las próximas versiones se centrarán en corregir errores y vulnerabilidades. No hay nuevas funciones programadas.
 
-## Próximamente (`v0.4`)
-- **Editor visual más profundo:** efecto cristal (*glassmorphism*) real, sombras internas, iluminación direccional y degradados multipunto.
-- **Idiomas de la comunidad:** archivos de traducción externos en JSON para añadir nuevos idiomas sin recompilar.
-- **Galería abierta de `.cromapack`:** espacio comunitario para compartir, validar y descargar packs temáticos hechos por usuarios.
+## Qué vamos a cuidar
 
-## En el radar
-- Menú contextual nativo moderno de Windows 11 (primer nivel, sin pasar por *«Mostrar más opciones»*).
-- Publicación en `winget` y firma de código open source para reducir avisos de SmartScreen.
-- Matriz física ampliada en unidades USB/exFAT, carpetas sincronizadas y pantallas con escalado 150 % / 200 %.
+- La restauración de iconos, la integridad del historial y la actualización desde versiones anteriores.
+- La compatibilidad con el Explorador de Windows y las correcciones de traducción en español, inglés y chino simplificado.
+- La [galería de packs](https://sleepyyhctrr.github.io/cromaleta/packs/es/). Puedes enviar diseños para su revisión sin esperar a una nueva versión de la aplicación.
 
-## ¿Tienes una idea o has encontrado algo raro?
-El proyecto crece con uso real. Si echas de menos un icono, una función o quieres proponer un cambio, abre un hilo en [Discussions](https://github.com/sleepyyhctrr/cromaleta/discussions) o crea un [Issue](https://github.com/sleepyyhctrr/cromaleta/issues).
+## Cómo informar de un problema
+
+Usa **Ajustes → Ayuda y comentarios** para preparar un informe que puedas revisar antes de enviarlo. Incluye los pasos para reproducir el fallo y elimina las rutas y los datos personales. Para vulnerabilidades, sigue la [política de seguridad](../SECURITY.md).
+
+Las pruebas realizadas y las comprobaciones físicas pendientes se detallan en [Verificación local](QA.md).

@@ -73,7 +73,7 @@ internal partial class MainWindow
     }
     void Editor(StackPanel body)
     {
-        body.Children.Add(Box(Tabs(En ? ["Surface", "Shape", "Layers", "Export"] : ["Superficie", "Silueta", "Capas", "Exportar"],
+        body.Children.Add(Box(Tabs(Lang.Labels(["Superficie", "Silueta", "Capas", "Exportar"], ["Surface", "Shape", "Layers", "Export"]),
             editorTab, i => { editorTab = i; BuildPage(); }), "Field", 4));
         void Add(UIElement el) => body.Children.Add(el);
         void Pair(FrameworkElement first, FrameworkElement second) => Add(Gap(new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Children = { Gap(first, 0, 0, 4), Gap(second, 4) } }, 0, 10));
@@ -97,9 +97,9 @@ internal partial class MainWindow
                     if (D.Fill == Fill.Linear) Slider("Ángulo (°)", "Angle (°)", 0, 360, D.Angle, v => Live(D with { Angle = v }));
                 }
                 Add(Heading(L("Material y textura", "Material & texture")));
-                string[] textures = En
-                    ? ["Smooth", "Grain", "Stripes", "Dots", "Mesh", "Volcanic magma", "Arctic frost", "Stellar nebula", "Wood grain", "Pebbled leather", "Brushed metal", "Carbon fiber", "Boreal aurora"]
-                    : ["Lisa", "Grano", "Rayas", "Puntos", "Malla", "Magma volcánico", "Hielo ártico", "Nebulosa estelar", "Madera", "Cuero", "Metal cepillado", "Fibra de carbono", "Aurora boreal"];
+                string[] textures = Lang.Labels(
+                    ["Lisa", "Grano", "Rayas", "Puntos", "Malla", "Magma volcánico", "Hielo ártico", "Nebulosa estelar", "Madera", "Cuero", "Metal cepillado", "Fibra de carbono", "Aurora boreal"],
+                    Localization.Textures);
                 Add(Choice(textures[(int)D.Texture], textures, i => Edit(D with { Texture = (Texture)i }), (int)D.Texture));
                 Slider("Opacidad (%)", "Opacity (%)", 0, 100, D.Opacity * 100, v => Live(D with { Opacity = v / 100 }));
                 Slider("Sombra (%)", "Shadow (%)", 0, 100, D.Shadow * 100, v => Live(D with { Shadow = v / 100 }));
@@ -108,21 +108,20 @@ internal partial class MainWindow
                 Add(ActionButton(L("Extraer colores", "Extract colors"), "\uE91B", () => Import(null, true)));
                 break;
             case 1:
-                string[] allShapes = En
-                    ? ["Classic", "Soft", "Chamfer", "Card", "Custom", "Windows 11", "File box", "Envelope", "Notebook", "Minimal",
-                       "Vault", "Folio", "Pouch", "Tray", "Satchel", "Clip", "Buckle", "Prism",
-                       "Commits", "Zipper", "Parcel", "Spiral", "Crop", "Kintsugi",
-                       "Clapper", "Vinyl", "Polaroid", "Swatches", "Cassette", "Sketchpad",
-                       "Pass", "Wallet", "Basket", "Calendar", "Blueprint", "Book",
-                       "Terminal", "Circuit", "Server", "Cartridge", "Vault Lock", "Cloud",
-                       "Briefcase", "Airmail", "Lab Flask", "Botanical", "Capsule", "Origami"]
-                    : ["Clásica", "Suave", "Biselada", "Tarjeta", "Personalizada", "Windows 11", "Archivador", "Sobre", "Cuaderno", "Mínima",
+                string[] allShapes = Lang.Labels(
+                    ["Clásica", "Suave", "Biselada", "Tarjeta", "Personalizada", "Windows 11", "Archivador", "Sobre", "Cuaderno", "Mínima",
                        "Estuche", "Portafolio", "Cartera", "Archivo", "Maletín", "Pinza", "Hebilla", "Prisma",
                        "Commits", "Cremallera", "Paquete", "Espiral", "Recorte", "Kintsugi",
                        "Claqueta", "Vinilo", "Polaroid", "Muestrario", "Casete", "Boceto",
                        "Billete", "Tarjeta", "Cesta", "Calendario", "Planos", "Libro",
                        "Terminal", "Circuito", "Servidor", "Cartucho", "Bóveda", "Nube",
-                       "Maletín Pro", "Postal", "Matraz", "Botánica", "Cápsula", "Origami"];
+                       "Maletín Pro", "Postal", "Matraz", "Botánica", "Cápsula", "Origami",
+                       "Calculadora", "Tablilla", "Juego de geometría", "Cristalería", "Diploma", "Cartas de idioma",
+                       "Objetivo de cámara", "Paleta de pintor", "Sobre con billete", "Tira de película", "Lienzo", "Estuche de pinceles",
+                       "Caja de recetas", "Caja de herramientas", "Botiquín", "Maceta", "Pecera", "Maleta", "Fiambrera", "Cafetera",
+                       "Hucha", "Libro mayor", "Caja registradora", "Tarro de monedas", "Caja fuerte", "Certificado",
+                       "Caja de manzanas", "Carpeta de facturas", "Bola de nieve", "Paraguas", "Calabaza", "Caja de regalo", "Carta de amor", "Tarta", "Pasaporte", "Despertador", "Cañón de confeti"],
+                    Localization.Shapes);
                 void AddModelGroup(string title, int from, int count)
                 {
                     Add(Heading(title));
@@ -132,7 +131,15 @@ internal partial class MainWindow
                         var model = (Shape)index;
                         var label = allShapes[index];
                         bool on = D.Shape == model;
-                        var icon = Pic(Painter.Draw(Silhouette(model) with { Image = null, Label = "", Badge = "" }, 96), 46);
+                        var sample = Catalog.All.FirstOrDefault(x => x.Shape == model);
+                        var preview = Silhouette(model) with
+                        {
+                            Image = null, Label = "", Badge = "",
+                            Color = sample?.Color ?? D.Color, End = sample?.End ?? D.End,
+                            Texture = sample?.Texture ?? Texture.Smooth, Finish = sample?.Finish ?? Finish.Satin
+                        };
+                        var icon = Pic(null, 46);
+                        pending.Add((icon, preview, 96));
                         var name = T(label, 11, on ? "Text" : "Muted", on);
                         name.TextAlignment = TextAlignment.Center;
                         var button = B(Stack(icon, name), () => Edit(Silhouette(model)), label, on ? "ChromaTint" : null);
@@ -142,7 +149,8 @@ internal partial class MainWindow
                     }
                     Add(grid);
                 }
-                AddModelGroup(L("Modelos táctiles (30)", "Tactile storytelling models (30)"), 18, 30);
+                AddModelGroup(L("Táctiles · objetos (37)", "Tactile · objects (37)"), 48, 37);
+                AddModelGroup(L("Táctiles · clásicos (30)", "Tactile · classics (30)"), 18, 30);
                 AddModelGroup(L("Artesanales (8)", "Craft physical models (8)"), 10, 8);
                 AddModelGroup(L("Siluetas base (10)", "Base silhouettes (10)"), 0, 10);
                 if (D.Shape == Shape.Native)
@@ -171,12 +179,12 @@ internal partial class MainWindow
                 SculptControls(body);
                 Add(GlyphStyles());
                 Add(Heading(L("Relieve del símbolo", "Symbol finish")));
-                string[] effects = En ? ["Ink", "Cutout", "Raised", "Engraved"] : ["Tinta", "Recorte", "Relieve", "Grabado"];
+                string[] effects = Lang.Labels(["Tinta", "Recorte", "Relieve", "Grabado"], ["Ink", "Cutout", "Raised", "Engraved"]);
                 Add(Choice(effects[(int)D.Effect], effects, i => Edit(D with { Effect = (Embellish)i }), (int)D.Effect));
                 Add(Gap(ActionButton(L("Elegir símbolo", "Choose symbol"), "\uE8F1", () => Symbols(false)), 0, 10));
                 break;
             case 2:
-                string[] names = En ? ["Symbol", "Text", "Image", "Badge"] : ["Símbolo", "Texto", "Imagen", "Insignia"];
+                string[] names = Lang.Labels(["Símbolo", "Texto", "Imagen", "Insignia"], ["Symbol", "Text", "Image", "Badge"]);
                 Add(Heading(L("Orden de capas · superior primero", "Layer order · top first")));
                 foreach (var (index, k) in D.Order.Index().Reverse())
                 {
@@ -188,7 +196,7 @@ internal partial class MainWindow
                     var up = Key("\uE70E", L("Subir", "Move up"), () => Move(1)); up.IsEnabled = index < 3;
                     var down = Key("\uE70D", L("Bajar", "Move down"), () => Move(-1)); down.IsEnabled = index > 0;
                     var pos = D.Positions[(int)k];
-                    var show = Key(pos.Visible ? "\uE890" : "\uED1A", L("Visibilidad", "Visibility"), () => Place(k, pos with { Visible = !pos.Visible }, true));
+                    var show = Key(pos.Visible ? "\uE890" : "\uE7B3", L("Visibilidad", "Visibility"), () => Place(k, pos with { Visible = !pos.Visible }, true));
                     var pick = B(T(names[(int)k], 13, k == layer ? "Accent" : "Text", true), () => { layer = k; RebuildEditor(); }, names[(int)k]);
                     pick.HorizontalContentAlignment = HorizontalAlignment.Left;
                     Add(Gap(Box(Split(pick, H(up, down, show)), k == layer ? "Tint" : "Card", 2, false, 8), 0, 0, 0, 4));

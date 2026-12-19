@@ -1,77 +1,120 @@
-<p align="center"><img src="docs/images/logo.png" width="100" alt="Cromaleta"></p>
+<p align="center">
+  <img src="docs/images/banner-en.png" width="100%" alt="Cromaleta — Your folders, your way.">
+</p>
 
-# Cromaleta
+<p align="center">
+  <strong>English</strong> · <a href="README.es.md">Español</a> · <a href="docs/GUIDE.zh-CN.md">简体中文</a>
+</p>
 
-**Reconoce tus carpetas de Windows 11 de un vistazo.** Elige un diseño, ajústalo y revisa cómo quedará cada destino antes de aplicar el cambio. La personalización permanece al cerrar la aplicación.
+<p align="center">
+  <a href="#get-cromaleta"><strong>Download for Windows</strong></a> ·
+  <a href="https://sleepyyhctrr.github.io/cromaleta/">Try the live demo</a> ·
+  <a href="#community-packs">Community packs</a> ·
+  <a href="#build-and-contribute">Build from source</a>
+</p>
 
-[Guía de uso](docs/GUIDE.md) · [Hoja de ruta](docs/ROADMAP.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Pruebas y límites](docs/QA.md) · [Recuperación](SECURITY.md) · [MIT](LICENSE) · [Apoyar en Ko-fi](https://ko-fi.com/sleepyyhctrr)
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/small.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/library.png">
+  <img src="docs/images/light.png" alt="Cromaleta’s library of folder icons with the color and finish controls in the Inspector">
+</picture>
 
-![Biblioteca de Cromaleta en tema oscuro](docs/images/library.png)
+Cromaleta is a free, open-source folder icon editor for Windows. Design icons offline, preview them at actual size and undo changes from **History**. Your icons stay visible after you close the app. No account, telemetry or background service.
 
-## Instalar
+## Get Cromaleta
 
-[![Descargar en Microsoft Store](https://get.microsoft.com/images/es-es%20dark.svg)](https://apps.microsoft.com/detail/9P7XBX272WJV)
+[![Get it from Microsoft Store](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9P7XBX272WJV)
 
-Versión **0.4.0** para Windows 11 x64 disponible en [Microsoft Store](https://apps.microsoft.com/detail/9P7XBX272WJV) (firmada por Microsoft, sin avisos de SmartScreen) y [GitHub Releases](https://github.com/sleepyyhctrr/cromaleta/releases).
+[**Version 1.1.0**](https://github.com/sleepyyhctrr/cromaleta/releases/tag/v1.1.0) · Windows 11 x64 and Windows 10 x64 (1809 or later) · English, Spanish and Simplified Chinese
 
-- **Microsoft Store (recomendado)**. Instala y actualiza automáticamente desde [Microsoft Store](https://apps.microsoft.com/detail/9P7XBX272WJV) con firma oficial, sin avisos de SmartScreen.
+**The Chinese Update** · [Simplified Chinese](docs/GUIDE.zh-CN.md) and multilingual search are now available in the app. Choose **Settings → Language → 简体中文** and try searching for 音乐, Music or Música.
 
-- **Instalador**. Ejecuta `Cromaleta-0.4.0-win-x64-Setup.exe`. Instala para el usuario actual, sin elevación. Cierra la aplicación antes de desinstalar desde Aplicaciones instaladas.
-- **Portable**. Extrae `Cromaleta-0.4.0-win-x64-Portable.zip` en una carpeta nueva. Abre `Cromaleta.exe` desde el directorio extraído. Incluye la CLI y el runtime de .NET. Para modo 100 % portable en USB, crea un archivo vacío `portable.flag` junto a `Cromaleta.exe` y los datos se guardarán en `./data`.
-- **Actualizaciones integradas**. Cromaleta detecta nuevas versiones en GitHub Releases (desactivable en Ajustes), comprueba el SHA-256 y prueba el arranque en una ranura separada antes de activar la nueva versión, permitiendo volver a la anterior con un clic.
-- Comprueba los SHA-256 con `Get-FileHash` y `SHA256SUMS.txt`. Los paquetes directos de GitHub carecen de firma digital; la versión de Microsoft Store sí está firmada por Microsoft. Verifica siempre su procedencia.
+- **[Microsoft Store](https://apps.microsoft.com/detail/9P7XBX272WJV)** · Microsoft signs and updates this edition. Check the version and system requirements on the Store listing before installing. Use **My folders** or `Ctrl+N` to create a styled folder. The classic Explorer context menu is unavailable in this edition.
+- **[Installer](https://github.com/sleepyyhctrr/cromaleta/releases/download/v1.1.0/Cromaleta-1.1.0-win-x64-Setup.exe)** · Install for your Windows account without administrator rights.
+- **[Portable ZIP](https://github.com/sleepyyhctrr/cromaleta/releases/download/v1.1.0/Cromaleta-1.1.0-win-x64-Portable.zip)** · Extract to a new folder and run `Cromaleta.exe`. To keep settings and history alongside the app, create an empty `portable.flag` file next to the executable before first launch.
 
-## Primer cambio
+> [!IMPORTANT]
+> **Both GitHub downloads are unsigned.** Before running either, compare its SHA-256 hash from PowerShell’s `Get-FileHash` with [SHA256SUMS.txt](https://github.com/sleepyyhctrr/cromaleta/releases/download/v1.1.0/SHA256SUMS.txt).
 
-1. Crea una carpeta vacía de prueba y suéltala en Cromaleta.
-2. En **Biblioteca**, elige una de las **110 composiciones** (incluyendo **30 modelos táctiles**, artesanales y materiales elementales) o importa una imagen. También puedes crear una carpeta nueva ya estilizada desde el Explorador (**clic derecho en espacio vacío → Nueva carpeta con Cromaleta**) o con **`Ctrl+N`**.
-3. Pulsa **Aplicar cambios**. Revisa los destinos, las excepciones y los avisos de iconos anteriores. Confirma la operación.
-4. Abre **Historial** y usa la flecha de restauración para recuperar el estado anterior.
+<details>
+<summary>Updates and Windows compatibility</summary>
 
-La aplicación guarda un pequeño ICO oculto dentro de cada destino y modifica su desktop.ini. Los archivos de trabajo del directorio quedan fuera de la operación. Mantén la carpeta local de datos para poder deshacer. Si otra herramienta cambia el INI o el ICO, revisa el conflicto y conserva ambas versiones.
+Both GitHub packages include .NET and the `cromactl` command-line tool. You can turn off update checks in **Settings**. Downloads require your approval. Cromaleta verifies the hash and tests the new version in a separate folder before activating it. You can switch back to the previous version.
 
-## Herramientas
-
-- **364 símbolos buscables** (64 composiciones originales + 300 símbolos MIT de Tabler traducidos al español, con estilo contorno, relleno y ajuste adaptativo en tamaños pequeños), favoritos, presets editables, **Mis iconos** reutilizables y packs `.cromapack`.
-- **48 modelos físicos de carpeta y 13 materiales procedimentales**: **30 nuevos modelos táctiles** (*Código · Commits, Archivo · ZIP, Descargas · Paquete, Notas · Espiral, Capturas · Recorte, Cristal · Hojas, Cine · Claqueta, Música · Vinilo, Fotos · Polaroid, Diseño · Muestrario, Audio · Casete, Dibujo · Boceto, Viajes · Billete, Finanzas · Tarjeta, Compras · Cesta, Agenda · Calendario, Planos · Blueprint, Libros · Biblioteca, Terminal · Consola, Hardware · Circuito, Servidores · Rack, Juegos · Cartucho, Privado · Bóveda, Nube · Sincro, Trabajo · Maletín, Correo · Postal, Ciencia · Matraz, Personal · Botánica, Futuro · Cápsula, Arte · Origami*), 8 artesanales y 10 siluetas base, combinables con 13 materiales (Magma, Ártico, Nebulosa, Madera, Cuero, Cepillado, Carbono, Aurora…) y 364 símbolos.
-- **UI de estudio de diseño personalizable**: **5 temas curados + Sistema** (*Carbón*, *Alabastro*, *Arena Nirela*, *Noche Índigo*, *Bosque*), **Croma vivo** adaptativo al color de la carpeta activa, **Modo compacto (Studio Floating)** con botón rápido arriba a la derecha (`Ctrl+B`), **barra lateral auto-expandible al pasar el ratón** y **Super Dock flotante** panorámico.
-- **Crear carpetas con diseño al instante**: menú contextual opcional en el fondo de cualquier carpeta o del Escritorio (**Nueva carpeta con Cromaleta**, `--new "%V"`), atajo `Ctrl+N` y diálogo rápido con Presets primero, recoloración instantánea y registro automático en Historial.
-- **Rueda cromática y paletas con armonías** (Monocromática, Análoga, Complementaria, Triádica y Tetrádica de 2 a 12 tonos), colores HEX/RGB/HSL, degradados, texturas, acabados, capas, **modo Carátula (Cover Art)** y reparto de paletas en lote.
-- **Explorador de árbol virtualizado**, **Tema global** reversible para carpetas ya estilizadas, **14 detectores de stack de proyecto** en Reglas inteligentes, **Auto-carátulas** (`Mis carpetas` y `cromactl cover`) y **Quick Paint** (`--quick <carpeta>` o `Ctrl+Q`).
-- **Simulador real de Windows 11 Explorer** (claro/oscuro en 16, 24, 48 y 96 px), entrada PNG, JPG, ICO y [SVG estático ampliado](docs/ARCHITECTURE.md) (degradados locales y transformaciones sin scripts ni red), y salida PNG de 512 px e ICO de 7 resoluciones (16–256 px).
-- Español e inglés, bordes redondeados nativos de Windows 11, animaciones **Sistema / Fluidas / Reducidas**, buscador de comandos (`Ctrl+K`), menú contextual opcional por usuario (Estudio + Quick Paint + Nueva carpeta), modo portable `portable.flag` y **actualizador integrado con verificación SHA-256 y rollback**.
-
-Sin cuentas, suscripciones, anuncios, telemetría ni agente residente. Las consultas a GitHub Releases pueden desactivarse en Ajustes y nunca descargan nada sin tu confirmación.
-
-![Recorrido de la interfaz real](docs/images/demo.gif)
-
-<details><summary>Más capturas de la ventana</summary>
-
-![Studio Floating con Croma vivo](docs/images/floating.png)
-![Super Dock flotante panorámico](docs/images/superdock.png)
-![Tema claro Alabastro](docs/images/light.png)
-![Tema Arena Nirela](docs/images/arena.png)
-![Nueva carpeta con diseño](docs/images/new-folder.png)
-![Editor](docs/images/editor.png)
-![Capas](docs/images/layers.png)
-![Escala compacta en inglés](docs/images/small.png)
-![Rueda cromática y paletas](docs/images/wheel.png)
-![Modelos táctiles y físicos](docs/images/models.png)
-![Actualizaciones integradas y animaciones](docs/images/updates.png)
-![Quick Paint](docs/images/quick.png)
+Testing took place on Windows 11. Windows 10 presentation checks ran on that same host. Testing on a Windows 10 machine is still pending. See [test results and limitations](docs/QA.md).
 
 </details>
 
-## Compilar y probar
+## Try it on one folder
 
-Usa PowerShell 7 y el [SDK de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) indicado en global.json. En este espacio de trabajo se puede seleccionar el SDK local ya verificado con estas dos líneas.
+1. Drag a new, empty local folder into Cromaleta.
+2. Pick a design in **Library**. Press `Ctrl+P` to preview it in light and dark Explorer views.
+3. Select **Apply changes**, review the destination and any warnings, then confirm.
+4. Open **History** and choose **Restore** to bring back the original icon.
 
-```powershell
-$env:DOTNET_ROOT = (Resolve-Path .tools/dotnet).Path
-$env:PATH = "$env:DOTNET_ROOT;$env:PATH"
-```
+<p align="center">
+  <img src="docs/images/shell-before.png" alt="Original yellow folder">
+  &nbsp; → &nbsp;
+  <img src="docs/images/shell-applied.png" alt="Custom violet folder with a sparkle">
+  &nbsp; → &nbsp;
+  <img src="docs/images/shell-restored.png" alt="Restored yellow folder">
+  <br>
+  <em>One folder in Explorer, from the original icon to a custom design and back.</em>
+</p>
 
-Con el SDK disponible en PATH, desde la raíz del proyecto ejecuta lo siguiente.
+Cromaleta backs up the folder’s metadata, saves a hidden ICO file and updates `desktop.ini`. **Keep the local history to undo changes.** If the folder moves or another app edits its icon files, follow the [recovery guide](SECURITY.md#recovery).
+
+<details>
+<summary>Batch cancellation, backups and Git repositories</summary>
+
+- Use local folders you own and run Cromaleta without administrator rights. Press `Esc` to stop between folders. Completed changes remain in **History**. Restore the latest change to each folder first.
+- Automatic restore checks the original folder’s identity and path. Return a moved folder to its original location. If the icon or `desktop.ini` changed externally, keep both versions and compare them privately.
+- Backups contain unencrypted paths. Keep them private and maintain independent backups of your files.
+- In Git repositories, Cromaleta may add `desktop.ini` and `cm-*.ico` to `.git/info/exclude`. It preserves existing entries and leaves `.gitignore` untouched. These local rules remain after undo.
+
+</details>
+
+## Make a set of your own
+
+- **Start with a silhouette.** Each of the 70 library designs has a distinct shape. The editor offers **85 shapes**, **13 materials** and **355 searchable symbols**.
+- **Match a collection.** Pull colors from a photo, spread a palette across folders or use album artwork as the front cover. Import PNG, JPEG, ICO or static SVG and export PNG or multi-size ICO.
+- **Style a project tree.** Preview rules based on names, file types or project markers such as `package.json` and `Cargo.toml`. Review the batch before applying it.
+- **Skip the full editor.** Open Quick Paint with `Ctrl+Q`, create a styled folder with `Ctrl+N` or use the [command line](docs/GUIDE.md#cli).
+
+<details>
+<summary>Watch the walkthrough and explore the studio</summary>
+
+![Animated walkthrough of Cromaleta](docs/images/demo.gif)
+
+[Editor](docs/images/editor.png) · [Layers](docs/images/layers.png) · [Color wheel](docs/images/wheel.png) · [Shapes](docs/images/models.png) · [Quick Paint](docs/images/quick.png) · [New folder](docs/images/new-folder.png)
+
+[Compact mode](docs/images/floating.png) · [Super Dock](docs/images/superdock.png) · [Nirela Sand theme](docs/images/arena.png) · [Updates](docs/images/updates.png) · [History](docs/images/history-moved-en.png)
+
+</details>
+
+## Community packs
+
+<p align="center">
+  <a href="https://sleepyyhctrr.github.io/cromaleta/packs/packs/estudio-esencial/"><img width="14%" src="https://sleepyyhctrr.github.io/cromaleta/packs/packs/estudio-esencial/preview/02.png" alt="Studio Essentials — camera"></a>
+  <a href="https://sleepyyhctrr.github.io/cromaleta/packs/packs/dia-a-dia/"><img width="14%" src="https://sleepyyhctrr.github.io/cromaleta/packs/packs/dia-a-dia/preview/07.png" alt="Everyday Life — sketchpad"></a>
+  <a href="https://sleepyyhctrr.github.io/cromaleta/packs/packs/hogar-y-bienestar/"><img width="14%" src="https://sleepyyhctrr.github.io/cromaleta/packs/packs/hogar-y-bienestar/preview/01.png" alt="Home and Wellbeing — plant"></a>
+  <a href="https://sleepyyhctrr.github.io/cromaleta/packs/packs/dev-stack/"><img width="14%" src="https://sleepyyhctrr.github.io/cromaleta/packs/packs/dev-stack/preview/05.png" alt="Dev Stack — blueprint"></a>
+  <a href="https://sleepyyhctrr.github.io/cromaleta/packs/packs/pixel-vinilo/"><img width="14%" src="https://sleepyyhctrr.github.io/cromaleta/packs/packs/pixel-vinilo/preview/01.png" alt="Pixel and Vinyl — game cartridge"></a>
+  <a href="https://sleepyyhctrr.github.io/cromaleta/packs/packs/fiestas/"><img width="14%" src="https://sleepyyhctrr.github.io/cromaleta/packs/packs/fiestas/preview/03.png" alt="Celebrations — birthday cake"></a>
+</p>
+
+**Use a pack.** Select an icon above or [browse the public gallery](https://sleepyyhctrr.github.io/cromaleta/packs/). Download a trusted `.cromapack`, then choose **Presets → Import pack** and review the designs.
+
+**[Share a pack](https://sleepyyhctrr.github.io/cromaleta/packs/#share).** Save your designs with `Ctrl+S` and export them from **Presets**. The gallery checks the file in your browser and prepares a GitHub issue. Attach your pack and submit the issue for maintainer review. Only include artwork you have permission to publish.
+
+Open the gallery from **Library** or **Presets** with **Community packs**.
+
+## Build and contribute
+
+<details>
+<summary>Build, test and run on Windows 11 x64</summary>
+
+Use PowerShell 7 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) selected by [global.json](global.json). Run these commands from the repository root. The first restore needs NuGet access or a populated cache.
 
 ```powershell
 dotnet restore --locked-mode
@@ -81,14 +124,14 @@ dotnet run --project tools/Studio.QA -c Release
 dotnet run --project src/Studio.App -c Release
 ```
 
-La primera restauración requiere acceso a NuGet o una caché completa. El programa publicado funciona sin red. Para compilar los paquetes, consulta [distribución](docs/RELEASE.md).
+[Architecture](docs/ARCHITECTURE.md) · [Performance](docs/PERFORMANCE.md) · [Packaging](docs/RELEASE.md) · [Research](docs/RESEARCH.md)
 
-## Estado
+</details>
 
-Publicado en abierto en [sleepyyhctrr/cromaleta](https://github.com/sleepyyhctrr/cromaleta) bajo licencia MIT. La validación local cubre NTFS, 115 pruebas automatizadas, microbenchmarks, actualización/rollback aislado y la Shell de Windows. La matriz externa de USB, sincronización, accesibilidad y DPI sigue abierta. El modelado admite hasta ocho formas entre ambos paneles. El proyecto no afirma paridad completa con todas las variantes de editores comerciales.
+[Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/sleepyyhctrr/cromaleta/issues) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [All releases](https://github.com/sleepyyhctrr/cromaleta/releases)
 
-Si Cromaleta te ahorra tiempo y quieres apoyar el desarrollo (y futuros ports a Linux y macOS), puedes invitarme a un café en Ko-fi:
+Thanks to [@yaoiyiXu](https://github.com/yaoiyiXu) for the [Simplified Chinese interface and multilingual search in PR #5](https://github.com/sleepyyhctrr/cromaleta/pull/5).
 
-[![Apoyar en Ko-fi](https://img.shields.io/badge/Ko--fi-Apoyar%20el%20proyecto-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/sleepyyhctrr)
+Cromaleta is released under the [MIT license](LICENSE). The symbol library includes [Tabler Icons](https://github.com/tabler/tabler-icons) by Paweł Kuna. See [third-party notices](THIRD_PARTY.md).
 
-[Investigación independiente](docs/RESEARCH.md) · [Contribuir](CONTRIBUTING.md) · [Créditos](THIRD_PARTY.md) · [Cambios](CHANGELOG.md)
+[![Support Cromaleta on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Cromaleta-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/sleepyyhctrr)

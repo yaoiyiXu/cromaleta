@@ -11,6 +11,17 @@ internal class Preferences
     public int Theme { get; set; }
     public int MotionMode { get; set; }
     public bool English { get; set; } = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "es";
+    // Older libraries only have English. Keep that flag as the fallback for older app versions.
+    public bool SimplifiedChinese { get; set; }
+    internal UiLanguage Language
+    {
+        get => SimplifiedChinese ? UiLanguage.SimplifiedChinese : English ? UiLanguage.English : UiLanguage.Spanish;
+        set { SimplifiedChinese = value == UiLanguage.SimplifiedChinese; English = value != UiLanguage.Spanish; }
+    }
+    internal static Preferences CreateDefault() => new()
+    {
+        Language = Localization.DefaultFor(System.Globalization.CultureInfo.CurrentUICulture)
+    };
     public bool List { get; set; }
     public bool Welcomed { get; set; }
     public bool StudioFloating { get; set; }
@@ -36,8 +47,16 @@ internal sealed class Workspace : INotifyPropertyChanged
     public Dictionary<string, Design> Assigned { get; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Checked { get; } = new(StringComparer.OrdinalIgnoreCase);
     public bool Recursive;
-    public bool En => Prefs.English;
-    public string Tr(string es, string en) => En ? en : es;
+    public UiLanguage Language => Prefs.Language;
+    public string Tr(string es, string en) => Language.Tr(es, en);
+    public void SelectLanguage(UiLanguage language)
+    {
+        var previous = Prefs.Language;
+        Prefs.Language = language;
+        try { Save(); }
+        catch { Prefs.Language = previous; throw; }
+    }
+
     private readonly Stack<Design> undo = new(), redo = new();
     private readonly string file;
     private byte[]? revision;
@@ -60,7 +79,7 @@ internal sealed class Workspace : INotifyPropertyChanged
         try
         {
             revision = LastRevision();
-            Prefs = revision != null ? Read<Preferences>(file) : new Preferences();
+            Prefs = revision != null ? Read<Preferences>(file) : Preferences.CreateDefault();
             if (Prefs.Rules == null || Prefs.Presets == null || Prefs.Favorites == null || Prefs.Theme is < 0 or > 5 ||
                 Prefs.MotionMode is < 0 or > 2 || Prefs.Rules.Count > 100 || Prefs.Presets.Count > 256) throw new InvalidDataException("Preferences");
             if (Prefs.Palettes is not { Count: <= 128 } || Prefs.Personal is not { Count: <= 128 })
@@ -73,7 +92,7 @@ internal sealed class Workspace : INotifyPropertyChanged
         catch (Exception ex)
         {
             journal.Log(ex);
-            Prefs = new Preferences();
+            Prefs = Preferences.CreateDefault();
             RecoveryMessage = Tr("Biblioteca dañada o bloqueada. Solo lectura. El historial sigue disponible.",
                 "Library damaged or locked. Read only. History is still available.");
         }
@@ -95,17 +114,38 @@ internal sealed class Workspace : INotifyPropertyChanged
         Journal.Atomic(file, data, revision != null);
         revision = System.Security.Cryptography.SHA256.HashData(data);
     }
-    public void Change<T>(List<T> list, T item, bool remove = false)
+    public bool ToggleFavorite(string key)
     {
-        if (!remove && list.Count >= 128) throw new InvalidDataException("Max. 128");
-        int index = remove ? list.IndexOf(item) : list.Count;
-        if (remove) list.RemoveAt(index); else list.Add(item);
+        bool remove = Prefs.Favorites.Contains(key);
+        Change(Prefs.Favorites, key, remove, int.MaxValue);
+        return !remove;
+    }
+
+    public void MoveRuleUp(int index)
+    {
+        var rules = Prefs.Rules;
+        if (index < 1 || index >= rules.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        void Swap() => (rules[index - 1], rules[index]) = (rules[index], rules[index - 1]);
+        Swap();
         try { Save(); }
-        catch
-        {
-            if (remove) list.Insert(index, item); else list.RemoveAt(index);
-            throw;
-        }
+        catch { Swap(); throw; }
+    }
+
+    public void RemoveAt<T>(List<T> list, int index)
+    {
+        var removed = list[index];
+        list.RemoveAt(index);
+        try { Save(); }
+        catch { list.Insert(index, removed); throw; }
+    }
+
+    public void Change<T>(List<T> list, T item, bool remove = false, int limit = 128)
+    {
+        if (remove) { RemoveAt(list, list.IndexOf(item)); return; }
+        if (list.Count >= limit) throw new InvalidDataException($"Max. {limit}");
+        list.Add(item);
+        try { Save(); }
+        catch { list.RemoveAt(list.Count - 1); throw; }
     }
 
     public void Edit(Design design, bool remember = true)
