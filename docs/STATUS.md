@@ -1,10 +1,50 @@
-# Estado · 2026-12-20
+# Estado · 2026-12-21
+
+## 1.3.0 · The Trust Update
+
+Corrige los fallos de la auditoría del 21-12-2026. Detalle en el [registro de cambios](../CHANGELOG.md), motivos en [decisiones](DECISIONS.md) y comprobaciones en [QA](QA.md).
+
+Pendiente del propietario:
+
+- **Firma de actualizaciones.** El código la exige en cuanto se incluya la clave pública en `ReleaseSigning.cs`. Hasta entonces, la autenticidad sigue dependiendo de GitHub. Pasos en [distribución](RELEASE.md).
+- **Microsoft Store.** Enviar el MSIX 1.3.0.0 desde Partner Center.
+
+Sin comprobar en equipos reales: Windows 10, lector de pantalla, contraste alto activado en Windows, unidades FAT y exFAT, varias pantallas con escalas distintas e instalación y desinstalación desde Microsoft Store.
+
+## 1.2.0 · The Design Update
+
+Atelier abre Inicio en perfiles nuevos. Al actualizar, la elección de diseño conserva idioma, tema, favoritos, presets y reglas. Las dos opciones del diálogo y el aplazamiento están probados. Para volver a la interfaz anterior basta elegir Clásico en Ajustes. Guardar un diseño nuevo con un editor antiguo puede eliminar stickers adicionales.
+
+Compilación Release y 208 pruebas correctas. La QA local comprobó el instalador, el ZIP, el MSIX desempaquetado y el salto desde la 1.1.1 con reversión. La web pública EN/ES/ZH, las salas de prensa EN/ES, las guías, `llms.txt`, el kit de prensa 1.2.0 y la Discussion #11 se publicaron el 21-12-2026. El envío 4 de Microsoft Store entró en certificación el 21 de diciembre con el paquete 1.2.0.0; la certificación y la publicación efectiva son pasos separados. [Versión en GitHub](https://github.com/sleepyyhctrr/cromaleta/releases/tag/v1.2.0) y [verificación](QA.md). El CI de etiquetas `v*` ejecuta empaquetado, `Test-Package`, `Test-Update` y MSIX; la etiqueta `v1.2.0` ya publicada no se reejecutó, pero las ejecuciones manuales sobre `main` del 21-12-2026 verificaron paquetes, actualización y MSIX (runs 50845252539 y 50844448964), y `main` queda protegida con el check `verify`. Siguen pendientes Windows 10 físico, DPI mixto y validación táctil en equipo real.
+
+## Atelier e Inicio · copias locales 01 y 02
+
+La copia 02 abre **Inicio** en AMOLED con acento rojo. Muestra el diseño actual, permite crear o escoger carpetas y da acceso a la biblioteca mediante una selección de modelos. Las pestañas para diseños de esta sesión, presets y favoritos solo aparecen cuando hay contenido. El interruptor de inicio se guarda por perfil. Los perfiles anteriores siguen abriendo Biblioteca. Las muestras recientes viven en memoria y se descartan al cerrar. Para conservar un diseño hay que guardarlo como preset.
+
+- **01** mantiene el lienzo y la cuadrícula al alternar las siete herramientas. Incorpora seis modelos destacados, acceso a las 85 siluetas, conservación opcional de colores, eje del degradado lineal, materiales y tamaños. La galería y el modo Enfoque siguen disponibles.
+- **02** añade Inicio, selección en el lienzo, hasta ocho stickers en el grupo del símbolo, color por sticker, orden, bloqueo de posición y simulación del Explorador en cuatro vistas. Los diseños viejos se leen sin migración. Un editor anterior puede descartar las capas adicionales si vuelve a guardar un diseño nuevo. Mantener los perfiles separados.
+- Cada copia x64 lleva su runtime, licencias y directorio `data`. Conservarlo junto al ejecutable para poder deshacer. No se ha actualizado la aplicación instalada ni publicado una versión. El arranque del banco de pruebas se ha aislado tras detectar un segundo arranque de WPF. Consultar [verificación y límites](QA.md).
+
+
+## Estudio reversible · 20-12-2026
+
+- Prototipo funcional WPF en la rama local de diseño. Se conservan el motor de Windows, la cuadrícula de 14 unidades, las bibliotecas anteriores y sus preferencias. No se ha publicado ni instalado una actualización.
+- En **Ajustes → Interfaz y espacio de trabajo**, Clásico recupera la distribución original. Atelier usa el lienzo central con herramientas debajo, Obsidian amplía la galería y coloca las herramientas a la izquierda, Orbit compacta la galería y los paneles. Los tres comparten el mismo diseño activo y los mismos pasos de deshacer.
+- Doble clic abre el estudio. Espacio amplía una ficha, las flechas recorren el filtro y Esc cierra sin seleccionar. F activa el enfoque en el estudio. En Sticker se puede elegir un símbolo, moverlo, girarlo y escalarlo. El dock se puede ocultar sin perder herramientas. Ctrl+B pliega la barra lateral.
+- Vista previa local portable x64 con perfil propio. Se entrega con Atelier, AMOLED y rojo. Conserva su directorio `data` si haces cambios en carpetas, pues guarda el historial necesario para deshacer. [Pruebas y límites](QA.md).
+
+## Acento e inspector · trabajo local del 20-12-2026
+
+- En la rama de diseño, `Appearance` separa los colores de interfaz del arte. Los siete acentos se aplican en Ajustes y en el menú rápido. Rojo conserva su propio identificador y Coral sigue disponible. Croma vivo ilumina la vista previa. Los temas mantienen la paleta del icono y las muestras HSL.
+- El Estudio muestra cinco tamaños a la vez. El inspector reúne color y acabado, con una pestaña independiente para stickers. HSL se sincroniza al cambiar de diseño y preserva los otros puntos del degradado. Los interruptores responden también al cambio de estado mediante automatización de Windows.
+- Codex integró dos revisiones de solo lectura de DeepSeek V4.1 Flash sobre colores de ventanas secundarias y vocabulario chino. Se comprobaron 42 combinaciones, 177 pruebas, la compilación Release sin avisos y el recorrido de aplicación y restauración en temporales. Véase [QA](QA.md).
+- Copia de prueba portable local con datos independientes, sin publicación ni actualización de instalaciones. Probada en Windows 11. Quedan Windows 10 físico, escalas mixtas entre pantallas y validación del paquete de distribución final.
 
 ## Mantenimiento posterior a 1.1.1 · 20-12-2026
 
 - `Engine.SyncExplorerIcon` mantiene el bloqueo del diario y el lease de la carpeta, y fija `desktop.ini` con un handle adicional mientras el Shell relee la carpeta. Si otro proceso edita el INI durante el refresco, la operación queda en `Pending` para revisión y conserva la edición ajena; las banderas de carpeta e INI se restauran tras la llamada del Shell.
 - Verificación: compilación Release `-warnaserror` limpia (0 avisos, 0 errores) y **163/163 pruebas** superadas, incluidas las cuatro nuevas de conflicto durante el refresco (`RefreshHoldsTransactionAndRestoresShellFlags` y `ConcurrentIniEditDuringRefreshIsPreservedForReview`, con éxito y fallo del Shell). `Test-Package.ps1` y `Test-Update.ps1` verificaron portable, instalación aislada, CLI, desinstalación, rechazo de descarga alterada y ciclo de actualización; `Test-Msix.ps1` verificó el MSIX 1.1.1.0 construido desde la etiqueta `v1.1.1`.
-- `windows.yml` ejecuta `Test-Package.ps1` y `Test-Update.ps1` en `workflow_dispatch`; `msix.yml` ejecuta `Test-Msix.ps1`; `Test-Checksums.ps1` valida los hashes antes de lanzar ejecutables.
+- `windows.yml` ejecuta `Test-Package.ps1` y `Test-Update.ps1` en `workflow_dispatch` y en etiquetas `v*`; `msix.yml` ejecuta `Test-Msix.ps1` en `workflow_dispatch` y en etiquetas `v*`; `Test-Checksums.ps1` valida los hashes antes de lanzar ejecutables.
 - Documentación aclarada: `portable.flag` debe crearse antes del primer uso, cambiar de modo no migra datos, el historial local se explica en la guía y se detallan actualización desde GitHub, `Ctrl+N` y menú contextual.
 
 ## Cromaleta 1.1.1 · corrección de la issue #6 · 19-12-2026
@@ -44,7 +84,7 @@ El instalador aislado y el ZIP portable pasaron las pruebas de inicio, CLI y res
 - Los binarios directos de GitHub carecen de firma digital. El MSIX 1.0.0.0 generado con MakeAppx es una compilación sin firmar. La certificación y la publicación de la actualización en Microsoft Store se comprueban por separado en Partner Center.
 - El manifiesto declara la compilación 17763 como mínimo. Quedan pendientes Windows 10 físico, instalación desde la Store, USB/exFAT, sincronización entre equipos, accesibilidad y varios monitores al 150 % y 200 %.
 - El actualizador conserva el lanzador original. Un acceso directo antiguo puede conservar el icono anterior. Comprobar la versión activa en Ajustes.
-- [Solicitud de WinGet](https://github.com/microsoft/winget-pkgs/pull/506485) para 0.4.0 en revisión. La publicación de 1.0.0 en GitHub es independiente de la incorporación al catálogo de WinGet.
+- [Solicitud de WinGet](https://github.com/microsoft/winget-pkgs/pull/506485) actualizada a 1.1.1 y pendiente de aprobación de un moderador voluntario; validaciones en verde. La 1.2.0 aún no está en WinGet. La publicación en GitHub es independiente de la incorporación al catálogo.
 
 ## Experimento local de entregas
 
